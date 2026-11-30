@@ -20,23 +20,7 @@ When we take up the example of a shopping cart, it actually contains `printInvoi
 
 What will happen if it violates SRP? What is the problem of having multiple responsibilities in a single class?
 
-This was the real purpose:
-
-```mermaid
-flowchart TD
-    A[ONE requirement changes] --> B[MINIMUM necessary code changes]
-    B --> C[MINIMUM unintended side effects]
-    C --> D[Easier testing]
-    D --> E[Easier maintenance]
-
-    style A fill:#4c8bf5,color:#fff,stroke:#2f5db3
-    style B fill:#4c8bf5,color:#fff,stroke:#2f5db3
-    style C fill:#4c8bf5,color:#fff,stroke:#2f5db3
-    style D fill:#34a853,color:#fff,stroke:#1e7e34
-    style E fill:#34a853,color:#fff,stroke:#1e7e34
-```
-
-## Consequences of Violating SRP
+### ❌ SRP Violated — Consequences
 
 If you don't follow SRP and keep adding unrelated responsibilities, you tend to get:
 
@@ -64,3 +48,21 @@ flowchart TD
 
 - **1. High coupling** — High coupling means one class/module depends heavily on the internal details or implementation of another class/module, so changes in one can require changes in or affect the other.
 - **2. Changes ripple into unrelated functionality** — A small change in one part of the system causes changes or possible breakage in other parts of the system.
+
+### ✅ SRP Followed — The Real Purpose
+
+When each class has a single responsibility:
+
+```mermaid
+flowchart TD
+    A[ONE requirement changes] --> B[MINIMUM necessary code changes]
+    B --> C[MINIMUM unintended side effects]
+    C --> D[Easier testing]
+    D --> E[Easier maintenance]
+
+    style A fill:#4c8bf5,color:#fff,stroke:#2f5db3
+    style B fill:#4c8bf5,color:#fff,stroke:#2f5db3
+    style C fill:#4c8bf5,color:#fff,stroke:#2f5db3
+    style D fill:#34a853,color:#fff,stroke:#1e7e34
+    style E fill:#34a853,color:#fff,stroke:#1e7e34
+```
