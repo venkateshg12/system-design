@@ -1,4 +1,5 @@
 #include <iostream>
+#include <string>
 #include <vector>
 
 using namespace std;
@@ -25,18 +26,28 @@ private:
     vector<Product*> products; // Store heap-allocated products
 
 public:
+    // The cart OWNS its products, so it deletes them when it is destroyed.
+    ~ShoppingCart()
+    {
+        for (Product *p : products)
+        {
+            delete p;
+        }
+    }
+
     void addProduct(Product *p)
     {
         products.push_back(p);
     }
 
-    const vector<Product *> &getProducts()
+    // const at the end → this method does not modify the cart.
+    const vector<Product *> &getProducts() const
     {
         return products;
     }
 
     // Calculates total price in cart.
-    double calculateTotal()
+    double calculateTotal() const
     {
         double total = 0;
         for (auto p : products)
@@ -72,6 +83,7 @@ public:
 };
 
 // 3. ShoppingCartStorage: Only responsible for saving cart to DB
+
 class ShoppingCartStorage {
 private:
     ShoppingCart* cart; 
@@ -88,16 +100,20 @@ public:
 
 
 int main() {
-    ShoppingCart* cart = new ShoppingCart();
+    // Stack objects are destroyed automatically at the end of main(),
+    // so there is nothing to delete manually.
+    ShoppingCart cart;
 
-    cart->addProduct(new Product("Laptop", 50000));
-    cart->addProduct(new Product("Mouse", 2000));
+    // Products are created with new, but the cart deletes them
+    // in its destructor.
+    cart.addProduct(new Product("Laptop", 50000));
+    cart.addProduct(new Product("Mouse", 2000));
 
-    ShoppingCartPrinter* printer = new ShoppingCartPrinter(cart);
-    printer->printInvoice();
+    ShoppingCartPrinter printer(&cart);
+    printer.printInvoice();
 
-    ShoppingCartStorage* db = new ShoppingCartStorage(cart);
-    db->saveToDatabase();
+    ShoppingCartStorage db(&cart);
+    db.saveToDatabase();
 
     return 0;
 }

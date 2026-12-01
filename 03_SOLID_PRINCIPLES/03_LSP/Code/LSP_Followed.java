@@ -1,13 +1,13 @@
 import java.util.ArrayList;
 import java.util.List;
 
-// 1. DepositOnlyAccount interface: only allows deposits
-interface DepositOnlyAccount {
+// 1. DepositableAccount interface: base contract every account supports (deposit)
+interface DepositableAccount {
     void deposit(double amount);
 }
 
 // 2. WithdrawableAccount interface: allows deposits and withdrawals
-interface WithdrawableAccount extends DepositOnlyAccount {
+interface WithdrawableAccount extends DepositableAccount {
     void withdraw(double amount);
 }
 
@@ -59,7 +59,7 @@ class CurrentAccount implements WithdrawableAccount {
     }
 }
 
-class FixedTermAccount implements DepositOnlyAccount {
+class FixedTermAccount implements DepositableAccount {
     private double balance;
 
     public FixedTermAccount() {
@@ -75,10 +75,10 @@ class FixedTermAccount implements DepositOnlyAccount {
 
 class BankClient {
     private List<WithdrawableAccount> withdrawableAccounts;
-    private List<DepositOnlyAccount> depositOnlyAccounts;
+    private List<DepositableAccount> depositOnlyAccounts;
 
     public BankClient(List<WithdrawableAccount> withdrawableAccounts,
-                      List<DepositOnlyAccount> depositOnlyAccounts) {
+                      List<DepositableAccount> depositOnlyAccounts) {
         this.withdrawableAccounts = withdrawableAccounts;
         this.depositOnlyAccounts = depositOnlyAccounts;
     }
@@ -88,7 +88,7 @@ class BankClient {
             acc.deposit(1000);
             acc.withdraw(500);
         }
-        for (DepositOnlyAccount acc : depositOnlyAccounts) {
+        for (DepositableAccount acc : depositOnlyAccounts) {
             acc.deposit(5000);
         }
     }
@@ -100,7 +100,7 @@ public class LSP_Followed {
         withdrawableAccounts.add(new SavingAccount());
         withdrawableAccounts.add(new CurrentAccount());
 
-        List<DepositOnlyAccount> depositOnlyAccounts = new ArrayList<>();
+        List<DepositableAccount> depositOnlyAccounts = new ArrayList<>();
         depositOnlyAccounts.add(new FixedTermAccount());
 
         BankClient client = new BankClient(withdrawableAccounts, depositOnlyAccounts);

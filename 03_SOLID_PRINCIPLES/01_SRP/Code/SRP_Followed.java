@@ -53,7 +53,6 @@ class ShoppingCartPrinter {
         System.out.println("Total: Rs " + cart.calculateTotal());
     }
 
-
 }
 
 // 3. ShoppingCartStorage: Only responsible for saving cart to DB
@@ -83,4 +82,3 @@ public class SRP_Followed {
         db.saveToDatabase();
     }
 }
-

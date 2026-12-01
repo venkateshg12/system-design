@@ -15,6 +15,8 @@
 
 ## Example: Bank Accounts
 
+> **Naming note:** The images use older names. `FixedDepositAccount` in the images is `FixedTermAccount` in the code, and `NonWithdrawableAccount` is `DepositableAccount`. The base type describes what every account **can** do (deposit), so `WithdrawableAccount extends DepositableAccount` reads correctly.
+
 ### LSP Violated
 
 ![LSP Violated](images/lsp_violated.png)
@@ -30,10 +32,10 @@
 ![LSP Followed](images/lsp_followed.png)
 
 - The contract is split into two interfaces:
-  - `DepositOnlyAccount` → `deposit()`
-  - `WithdrawableAccount extends DepositOnlyAccount` → adds `withdraw()`
+  - `DepositableAccount` → `deposit()`
+  - `WithdrawableAccount extends DepositableAccount` → adds `withdraw()`
 - `SavingAccount` and `CurrentAccount` implement `WithdrawableAccount`.
-- `FixedTermAccount` implements only `DepositOnlyAccount`.
+- `FixedTermAccount` implements only `DepositableAccount`.
 - `BankClient` only calls `withdraw()` on accounts that actually support it, so any subclass can be substituted safely.
 
 

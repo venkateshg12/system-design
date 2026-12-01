@@ -25,6 +25,15 @@ private:
     vector<Product*> products;
 
 public:
+    // The cart OWNS its products, so it deletes them when it is destroyed.
+    ~ShoppingCart()
+    {
+        for (Product *p : products)
+        {
+            delete p;
+        }
+    }
+
     void addProduct(Product *product)
     {
         products.push_back(product);
@@ -80,13 +89,14 @@ public:
 
 
 int main() {
-    ShoppingCart* cart = new ShoppingCart();
+    // Stack object: destroyed automatically at the end of main().
+    ShoppingCart cart;
 
-    cart->addProduct(new Product("Laptop", 50000));
-    cart->addProduct(new Product("Mouse", 2000));
+    cart.addProduct(new Product("Laptop", 50000));
+    cart.addProduct(new Product("Mouse", 2000));
 
-    cart->printInvoice();  
-    cart->saveToDatabase();
+    cart.printInvoice();
+    cart.saveToDatabase();
 
     return 0;
 }

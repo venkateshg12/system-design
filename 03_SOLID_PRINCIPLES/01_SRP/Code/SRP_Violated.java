@@ -1,7 +1,5 @@
-
+import java.util.ArrayList;
 import java.util.List;
-
-
 
 // Product class representing any item of any ECommerce.
 
@@ -19,13 +17,13 @@ class Product {
 
 class ShoppingCart {
 
-    private List<Product> products;
+    private List<Product> products = new ArrayList<>();
 
     public void addProduct(Product p) {
         products.add(p);
     }
 
-    public List<Product> getProduct() {
+    public List<Product> getProducts() {
         return products;
     }
 

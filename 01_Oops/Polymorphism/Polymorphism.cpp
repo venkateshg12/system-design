@@ -48,17 +48,18 @@ public:
     void login()
     {
         cout << name
+             << " (" << employeeId << ", " << department << ")"
              << " : Logged into the company system."
              << endl;
     }
 
     /*
-    This method will be overridden by child classes.
+    This method can be overridden by child classes.
 
     Developer and Designer can have different implementations
     of the same work() method.
 
-    This is Runtime Polymorphism.
+    Overriding this method in child classes enables Runtime Polymorphism.
     */
     virtual void work()
     {
@@ -120,7 +121,24 @@ public:
         this->programmingLanguage = programmingLanguage;
     }
 
-    // Overriding work() - Runtime Polymorphism.
+    /*
+    Overriding work() - Runtime Polymorphism.
+
+    C++ NAME HIDING (important difference from Java):
+    Declaring work() here HIDES every work(...) from Employee,
+    including the overload work(int hours).
+
+        Developer d("A", "D1", "Eng", "Java");
+        d.work(8);          // Compile-time error! work(int) is hidden.
+
+        Employee *p = &d;
+        p->work(8);         // OK - lookup happens in Employee.
+
+    To bring the parent's overloads back into Developer, add:
+        using Employee::work;
+
+    (In Java, overloads are NOT hidden, so d.work(8) would work.)
+    */
     void work() override
     {
         cout << name
@@ -227,6 +245,25 @@ int main()
 
     developer->work(); // Developer's work() is called.
 
+    /*
+    developer->debugCode();  // Compile-time error!
+
+    The POINTER type (Employee*) decides WHICH methods can be called.
+    Employee has no debugCode() method, so the compiler rejects it.
+
+    The OBJECT type (Developer) decides WHICH VERSION of a method runs.
+    That is why work() above runs Developer's version.
+
+    To call debugCode(), we must downcast to Developer*.
+    dynamic_cast checks the real type at runtime and returns
+    nullptr if the object is not actually a Developer.
+    */
+    Developer *dev = dynamic_cast<Developer *>(developer);
+    if (dev != nullptr)
+    {
+        dev->debugCode();
+    }
+
     developer->logout();
 
     cout << "----------------------" << endl;
@@ -243,7 +280,7 @@ int main()
     */
 
     Employee *designer = new Designer(
-        "Rahul",
+        "Priya",
         "DES201",
         "Design",
         "Figma");
@@ -252,7 +289,32 @@ int main()
 
     designer->work(); // Designer's work() is called.
 
+    // Downcast to call Designer-only method.
+    Designer *des = dynamic_cast<Designer *>(designer);
+    if (des != nullptr)
+    {
+        des->createPrototype();
+    }
+
     designer->logout();
+
+    cout << "----------------------" << endl;
+
+    /*
+    The real power of Runtime Polymorphism.
+
+    The SAME line of code, e->work(), behaves differently
+    depending on the actual object the pointer points to.
+
+    We can add new employee types later without changing this loop.
+    */
+
+    Employee *team[] = {&employee, developer, designer};
+
+    for (Employee *e : team)
+    {
+        e->work();
+    }
 
     // Cleanup
     delete developer;

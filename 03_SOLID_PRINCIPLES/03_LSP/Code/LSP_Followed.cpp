@@ -6,13 +6,13 @@
 using namespace std;
 
 
-class DepositOnlyAccount {
+class DepositableAccount {
 public:
     virtual void deposit(double amount) = 0;
-    virtual ~ DepositOnlyAccount(){};
+    virtual ~ DepositableAccount(){};
 };
 
-class WithdrawableAccount : public DepositOnlyAccount {
+class WithdrawableAccount : public DepositableAccount {
 public:
     virtual void withdraw(double amount) = 0;
     virtual ~ WithdrawableAccount() {};
@@ -66,7 +66,7 @@ class CurrentAccount : public WithdrawableAccount {
         }
     };
 
-class FixedTermAccount : public DepositOnlyAccount {
+class FixedTermAccount : public DepositableAccount {
 private:
     double balance;
 
@@ -84,11 +84,11 @@ public:
 class BankClient {
 private:
     vector<WithdrawableAccount*> withdrawableAccounts;
-    vector<DepositOnlyAccount*> depositOnlyAccounts;
+    vector<DepositableAccount*> depositOnlyAccounts;
 
 public:
     BankClient( vector<WithdrawableAccount*> withdrawableAccounts, 
-        vector<DepositOnlyAccount*> depositOnlyAccounts) { 
+        vector<DepositableAccount*> depositOnlyAccounts) { 
         this->withdrawableAccounts = withdrawableAccounts; 
         this->depositOnlyAccounts = depositOnlyAccounts;
     }
@@ -98,7 +98,7 @@ public:
             acc->deposit(1000);
             acc->withdraw(500); 
         }
-        for (DepositOnlyAccount* acc : depositOnlyAccounts) {
+        for (DepositableAccount* acc : depositOnlyAccounts) {
             acc->deposit(5000);
         }
     }
@@ -109,11 +109,22 @@ int main() {
     withdrawableAccounts.push_back(new SavingAccount());
     withdrawableAccounts.push_back(new CurrentAccount());
 
-    vector<DepositOnlyAccount*> depositOnlyAccounts;
+    vector<DepositableAccount*> depositOnlyAccounts;
     depositOnlyAccounts.push_back(new FixedTermAccount());
 
-    BankClient* client = new BankClient (withdrawableAccounts, depositOnlyAccounts);
-    client->processTransactions();
+    // Stack object: destroyed automatically, no delete needed.
+    BankClient client(withdrawableAccounts, depositOnlyAccounts);
+    client.processTransactions();
+
+    // Cleanup: every account created with new must be deleted.
+    // Deleting through a base pointer is safe because the base
+    // classes have virtual destructors.
+    for (WithdrawableAccount* acc : withdrawableAccounts) {
+        delete acc;
+    }
+    for (DepositableAccount* acc : depositOnlyAccounts) {
+        delete acc;
+    }
 
     return 0;
 }

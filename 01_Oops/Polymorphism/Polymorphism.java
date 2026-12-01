@@ -41,17 +41,18 @@ class Employee {
     // Common method for all employees.
     public void login() {
         System.out.println(
-                name + " : Logged into the company system."
+                name + " (" + employeeId + ", " + department + ")" +
+                " : Logged into the company system."
         );
     }
 
     /*
-    This method will be overridden by child classes.
+    This method can be overridden by child classes.
 
     Developer and Designer can have different implementations
     of the same work() method.
 
-    This is Runtime Polymorphism.
+    Overriding this method in child classes enables Runtime Polymorphism.
     */
     public void work() {
         System.out.println(
@@ -91,6 +92,7 @@ Developer works by writing and debugging code.
 
 This demonstrates Runtime Polymorphism.
 */
+
 class Developer extends Employee {
 
     private final String programmingLanguage;
@@ -214,6 +216,19 @@ public class Polymorphism {
 
         developer.work(); // Developer's work() is called.
 
+        /*
+        developer.debugCode();  // Compile-time error!
+
+        The REFERENCE type (Employee) decides WHICH methods can be called.
+        Employee has no debugCode() method, so the compiler rejects it.
+
+        The OBJECT type (Developer) decides WHICH VERSION of a method runs.
+        That is why work() above runs Developer's version.
+
+        To call debugCode(), we must downcast to Developer:
+        */
+        ((Developer) developer).debugCode();
+
         developer.logout();
 
 
@@ -232,7 +247,7 @@ public class Polymorphism {
         */
 
         Employee designer = new Designer(
-                "Rahul",
+                "Priya",
                 "DES201",
                 "Design",
                 "Figma"
@@ -242,6 +257,27 @@ public class Polymorphism {
 
         designer.work(); // Designer's work() is called.
 
+        ((Designer) designer).createPrototype(); // Downcast to call Designer-only method.
+
         designer.logout();
+
+
+        System.out.println("----------------------");
+
+
+        /*
+        The real power of Runtime Polymorphism.
+
+        The SAME line of code, e.work(), behaves differently
+        depending on the actual object stored in the array.
+
+        We can add new employee types later without changing this loop.
+        */
+
+        Employee[] team = { employee, developer, designer };
+
+        for (Employee e : team) {
+            e.work();
+        }
     }
 }
