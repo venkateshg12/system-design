@@ -98,7 +98,7 @@ class ReportGenerator {
 **ISP asks:** "Is this interface **too big** for the classes and code that use it?"
 - It's about **interface size**: is anyone forced to implement or depend on methods they don't need?
 
-### The question each principle asks
+### Side-by-side comparison
 
 | | LSP (Liskov Substitution) | ISP (Interface Segregation) |
 |---|---|---|
@@ -127,41 +127,127 @@ Fat interface (ISP problem)  →  child forced to implement a method it can't su
 
 So ISP is usually the **design mistake** and LSP is the **runtime damage** it leads to. The fix is often the same (split the interface), which is why they look identical. To really see the difference, look at cases where only one of them is broken.
 
-### LSP violated, ISP fine
+### LSP violated, ISP fine: refunds in a food-delivery app
+
+When a customer cancels an order, the app refunds the money. Every refund method has one job, so the interface has a single method:
 
 ```java
-interface Account {
-    void deposit(double amount);   // promise: adds money to the balance
+interface RefundProcessor {
+    // Promise: refunds EXACTLY `amount` to the customer's original payment method.
+    void refund(String orderId, double amount);
 }
 
-class BuggyAccount implements Account {
-    private double balance;
+class CardRefundProcessor implements RefundProcessor {
+    public void refund(String orderId, double amount) {
+        System.out.println("Refunded Rs " + amount + " to card for " + orderId);
+    }
+}
 
-    public void deposit(double amount) {
-        balance -= amount;         // subtracts money!
+class UpiRefundProcessor implements RefundProcessor {
+    public void refund(String orderId, double amount) {
+        System.out.println("Refunded Rs " + amount + " to UPI for " + orderId);
+    }
+}
+
+// A new developer adds wallet refunds and silently deducts a 5% "processing fee".
+class WalletRefundProcessor implements RefundProcessor {
+    public void refund(String orderId, double amount) {
+        double fee = amount * 0.05;
+        System.out.println("Refunded Rs " + (amount - fee) + " to wallet for " + orderId);
     }
 }
 ```
 
-- **ISP:** fine. The interface has a single method and `BuggyAccount` needs it, so nothing is unused.
-- **LSP:** violated. Code that calls `account.deposit(1000)` expects the balance to go **up**; with `BuggyAccount` it goes **down**.
-
-### ISP violated, LSP fine
-
-This is Example 2 above:
+The cancellation code was written long ago and trusts the `RefundProcessor` promise:
 
 ```java
-interface Database { read(); write(); delete(); migrate(); }
+class OrderCancellationService {
+    private final RefundProcessor refundProcessor;
 
-class MySQLDatabase implements Database { /* all 4 methods work correctly */ }
+    OrderCancellationService(RefundProcessor refundProcessor) {
+        this.refundProcessor = refundProcessor;
+    }
 
-class ReportGenerator {
-    ReportGenerator(Database db) { ... }   // only ever calls db.read()
+    void cancel(String orderId, double amountPaid) {
+        refundProcessor.refund(orderId, amountPaid);
+        System.out.println("SMS: Your full refund of Rs " + amountPaid + " has been processed.");
+    }
 }
 ```
 
-- **LSP:** fine. Every implementation keeps every promise; nothing throws or misbehaves.
-- **ISP:** violated. `ReportGenerator` depends on 4 methods while it uses only 1.
+Output with a wallet refund:
+
+```
+Refunded Rs 1900.0 to wallet for ORD-2
+SMS: Your full refund of Rs 2000.0 has been processed.
+```
+
+The customer is told they got Rs 2000 back but actually got Rs 1900. Nothing crashes and the compiler is happy, but the result is **wrong**.
+
+- **ISP: fine.** The interface has one method and every class needs it, so nothing is unused.
+- **LSP: violated.** `WalletRefundProcessor` breaks the parent's promise ("refund exactly `amount`"), so code written for `RefundProcessor` gives wrong results when it gets this child.
+- **Fix:** keep the promise (refund the full amount), or, if a fee is a real business rule, make it part of the contract (e.g. `refund()` returns the amount actually refunded, and the caller uses that in the SMS).
+
+### ISP violated, LSP fine: checkout and a payment gateway
+
+An e-commerce app uses one large interface for everything related to payments:
+
+```java
+interface PaymentGateway {
+    String collectPayment(String orderId, double amount);
+    void refund(String paymentId, double amount);
+    String generateInvoice(String paymentId);
+    String getSettlementReport(String date);
+}
+
+// Razorpay supports all of these, and every method works correctly.
+class RazorpayGateway implements PaymentGateway { /* all 4 methods work correctly */ }
+```
+
+The checkout page only needs to collect money:
+
+```java
+class CheckoutService {
+    private final PaymentGateway gateway;
+
+    CheckoutService(PaymentGateway gateway) {
+        this.gateway = gateway;
+    }
+
+    void checkout(String orderId, double amount) {
+        String paymentId = gateway.collectPayment(orderId, amount);   // the ONLY method it uses
+        System.out.println("Order " + orderId + " paid. Payment ID: " + paymentId);
+    }
+}
+```
+
+Nothing is broken at runtime, but `CheckoutService` depends on 4 methods while it uses only 1. In practice this means:
+- **Testing:** a fake gateway for checkout tests must implement `refund()`, `generateInvoice()` and `getSettlementReport()` too, even though checkout never calls them.
+- **Unrelated changes:** if the finance team changes `getSettlementReport()`, checkout code that depends on `PaymentGateway` is affected and has to be rebuilt and retested.
+- **New providers:** a simple pay-only provider (for example a basic UPI collector with no settlement reports) **can't** be used for checkout without faking the other 3 methods. Faking them with `throw new UnsupportedOperationException()` would turn this ISP problem into an LSP problem.
+
+Fix by splitting the interface by **who uses it**:
+
+```java
+interface PaymentCollector   { String collectPayment(String orderId, double amount); }  // checkout
+interface RefundHandler      { void refund(String paymentId, double amount); }          // cancellations
+interface InvoiceGenerator   { String generateInvoice(String paymentId); }              // billing
+interface SettlementReporter { String getSettlementReport(String date); }               // finance team
+
+// Razorpay can still implement all of them.
+class RazorpayGateway implements PaymentCollector, RefundHandler, InvoiceGenerator, SettlementReporter { /* ... */ }
+
+class CheckoutService {
+    private final PaymentCollector collector;   // depends ONLY on what it uses
+
+    CheckoutService(PaymentCollector collector) {
+        this.collector = collector;
+    }
+}
+```
+
+- **LSP: fine.** Every implementation keeps every promise; nothing throws or misbehaves.
+- **ISP: violated** in the first version, because `CheckoutService` depends on 4 methods while it uses only 1. Fixed by the split.
 
 ### Summary
 
