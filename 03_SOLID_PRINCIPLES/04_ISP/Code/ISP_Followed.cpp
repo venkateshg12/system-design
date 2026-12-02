@@ -1,21 +1,27 @@
 #include <iostream>
+#include <vector>
 
 using namespace std;
 
-// Separate interface for 2D shapes
-class TwoDimensionalShape {
+// Base interface: the ONE capability every shape has.
+class Shape {
 public:
     virtual double area() = 0;
+    virtual ~Shape() {}   // Virtual destructor for safe polymorphic deletion.
 };
 
-// Separate interface for 3D shapes
-class ThreeDimensionalShape {
+// 2D shapes need nothing beyond area(), so this adds no methods.
+// It still exists so code can ask specifically for "a 2D shape".
+class TwoDimensionalShape : public Shape {
+};
+
+// 3D shapes get area() from Shape and add volume().
+class ThreeDimensionalShape : public Shape {
 public:
-    virtual double area() = 0;
     virtual double volume() = 0;
 };
 
-// Square implements only the 2D interface
+// Square implements only the 2D interface - no volume() forced on it.
 class Square : public TwoDimensionalShape {
 private:
     double side;
@@ -28,7 +34,7 @@ public:
     }
 };
 
-// Rectangle implements only the 2D interface
+// Rectangle implements only the 2D interface.
 class Rectangle : public TwoDimensionalShape {
 private:
     double length, width;
@@ -41,7 +47,7 @@ public:
     }
 };
 
-// Cube implements the 3D interface
+// Cube implements the 3D interface, so it has both area() and volume().
 class Cube : public ThreeDimensionalShape {
 private:
     double side;
@@ -59,14 +65,30 @@ public:
 };
 
 int main() {
-    TwoDimensionalShape* square = new Square(5);
-    TwoDimensionalShape* rectangle = new Rectangle(4, 6);
-    ThreeDimensionalShape* cube = new Cube(3);
+    // Stack objects: destroyed automatically, no delete needed.
+    Square square(5);
+    Rectangle rectangle(4, 6);
+    Cube cube(3);
 
-    cout << "Square Area: " << square->area() << endl;
-    cout << "Rectangle Area: " << rectangle->area() << endl;
-    cout << "Cube Area: " << cube->area() << endl;
-    cout << "Cube Volume: " << cube->volume() << endl;
-    
+    cout << "Square Area: " << square.area() << endl;
+    cout << "Rectangle Area: " << rectangle.area() << endl;
+    cout << "Cube Area: " << cube.area() << endl;
+    cout << "Cube Volume: " << cube.volume() << endl;
+
+    // square.volume();  // Compile-time error: 2D shapes have no volume().
+
+    /*
+    Because every shape shares the common Shape interface,
+    2D and 3D shapes can be handled together wherever
+    only area() is needed.
+    */
+    vector<Shape*> allShapes = {&square, &rectangle, &cube};
+
+    double totalArea = 0;
+    for (Shape* s : allShapes) {
+        totalArea += s->area();
+    }
+    cout << "Total Area of all shapes: " << totalArea << endl;
+
     return 0;
 }

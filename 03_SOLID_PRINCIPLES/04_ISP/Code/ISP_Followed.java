@@ -1,18 +1,24 @@
+import java.util.ArrayList;
+import java.util.List;
 
-// Separate interface for 2D shapes
-interface TwoDimensionalShape {
+// Base interface: the ONE capability every shape has.
+interface Shape {
     double area();
 }
 
-// Separate interface for 3D shapes
-interface ThreeDimensionalShape {
-    double area();
+// 2D shapes need nothing beyond area(), so this adds no methods.
+// It still exists so code can ask specifically for "a 2D shape".
+interface TwoDimensionalShape extends Shape {
+}
+
+// 3D shapes get area() from Shape and add volume().
+interface ThreeDimensionalShape extends Shape {
     double volume();
 }
 
-// Square implements only the 2D interface
+// Square implements only the 2D interface - no volume() forced on it.
 class Square implements TwoDimensionalShape {
-    private double side;
+    private final double side;
 
     public Square(double s) {
         this.side = s;
@@ -24,9 +30,9 @@ class Square implements TwoDimensionalShape {
     }
 }
 
-// Rectangle implements only the 2D interface
+// Rectangle implements only the 2D interface.
 class Rectangle implements TwoDimensionalShape {
-    private double length, width;
+    private final double length, width;
 
     public Rectangle(double l, double w) {
         this.length = l;
@@ -39,9 +45,9 @@ class Rectangle implements TwoDimensionalShape {
     }
 }
 
-// Cube implements the 3D interface
+// Cube implements the 3D interface, so it has both area() and volume().
 class Cube implements ThreeDimensionalShape {
-    private double side;
+    private final double side;
 
     public Cube(double s) {
         this.side = s;
@@ -62,11 +68,29 @@ public class ISP_Followed {
     public static void main(String[] args) {
         TwoDimensionalShape square    = new Square(5);
         TwoDimensionalShape rectangle = new Rectangle(4, 6);
-        ThreeDimensionalShape cube     = new Cube(3);
+        ThreeDimensionalShape cube    = new Cube(3);
 
         System.out.println("Square Area: "    + square.area());
         System.out.println("Rectangle Area: " + rectangle.area());
         System.out.println("Cube Area: "      + cube.area());
         System.out.println("Cube Volume: "    + cube.volume());
+
+        // square.volume();  // Compile-time error: 2D shapes have no volume().
+
+        /*
+        Because every shape shares the common Shape interface,
+        2D and 3D shapes can be handled together wherever
+        only area() is needed.
+        */
+        List<Shape> allShapes = new ArrayList<>();
+        allShapes.add(square);
+        allShapes.add(rectangle);
+        allShapes.add(cube);
+
+        double totalArea = 0;
+        for (Shape s : allShapes) {
+            totalArea += s.area();
+        }
+        System.out.println("Total Area of all shapes: " + totalArea);
     }
 }

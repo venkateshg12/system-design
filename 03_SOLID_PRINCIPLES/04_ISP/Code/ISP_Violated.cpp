@@ -8,6 +8,7 @@ class Shape {
 public:
     virtual double area() = 0;
     virtual double volume() = 0; // 2D shapes don't have volume!
+    virtual ~Shape() {}   // Virtual destructor for safe polymorphic deletion.
 };
 
 // Square is a 2D shape but is forced to implement volume()
@@ -62,9 +63,15 @@ public:
 };
 
 int main() {
-    Shape* square = new Square(5);
-    Shape* rectangle = new Rectangle(4, 6);
-    Shape* cube = new Cube(3);
+    // Stack objects: destroyed automatically, no delete needed.
+    Square sq(5);
+    Rectangle rect(4, 6);
+    Cube cb(3);
+
+    // Use Shape pointers so the code works through the (fat) interface.
+    Shape* square = &sq;
+    Shape* rectangle = &rect;
+    Shape* cube = &cb;
 
     cout << "Square Area: " << square->area() << endl;
     cout << "Rectangle Area: " << rectangle->area() << endl;
@@ -72,8 +79,10 @@ int main() {
     cout << "Cube Volume: " << cube->volume() << endl;
 
     try {
-        cout << "Square Volume: " << square->volume() << endl; // Will throw an exception
-    } catch (logic_error& e) {
+        // Compute first, then print, so nothing is half-printed when it throws.
+        double squareVolume = square->volume(); // Will throw an exception
+        cout << "Square Volume: " << squareVolume << endl;
+    } catch (const logic_error& e) {
         cout << "Exception: " << e.what() << endl;
     }
     

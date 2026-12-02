@@ -1,21 +1,20 @@
 #include <iostream>
 #include <vector>
-#include <typeinfo>
-#include <stdexcept>
 
 using namespace std;
 
-
+// 1. DepositableAccount interface: base contract every account supports (deposit)
 class DepositableAccount {
 public:
     virtual void deposit(double amount) = 0;
-    virtual ~ DepositableAccount(){};
+    virtual ~DepositableAccount() {}   // Virtual destructor for safe polymorphic deletion.
 };
 
+// 2. WithdrawableAccount interface: allows deposits and withdrawals
 class WithdrawableAccount : public DepositableAccount {
 public:
     virtual void withdraw(double amount) = 0;
-    virtual ~ WithdrawableAccount() {};
+    virtual ~WithdrawableAccount() {}
 };
 
 class SavingAccount : public WithdrawableAccount {
@@ -27,12 +26,12 @@ public:
         balance = 0; 
     }
 
-    void deposit(double amount) {
+    void deposit(double amount) override {
         balance += amount;
         cout << "Deposited: " << amount << " in Savings Account. New Balance: " << balance << endl;
     }
 
-    void withdraw(double amount) {
+    void withdraw(double amount) override {
         if (balance >= amount) {
             balance -= amount;
             cout << "Withdrawn: " << amount << " from Savings Account. New Balance: " << balance << endl;
@@ -43,28 +42,28 @@ public:
 };
 
 class CurrentAccount : public WithdrawableAccount {
-    private:
-        double balance;
-    
-    public:
-        CurrentAccount() { 
-            balance = 0; 
+private:
+    double balance;
+
+public:
+    CurrentAccount() { 
+        balance = 0; 
+    }
+
+    void deposit(double amount) override {
+        balance += amount;
+        cout << "Deposited: " << amount << " in Current Account. New Balance: " << balance << endl;
+    }
+
+    void withdraw(double amount) override {
+        if (balance >= amount) {
+            balance -= amount;
+            cout << "Withdrawn: " << amount << " from Current Account. New Balance: " << balance << endl;
+        } else {
+            cout << "Insufficient funds in Current Account!\n";
         }
-    
-        void deposit(double amount) {
-            balance += amount;
-            cout << "Deposited: " << amount << " in Current Account. New Balance: " << balance << endl;
-        }
-    
-        void withdraw(double amount) {
-            if (balance >= amount) {
-                balance -= amount;
-                cout << "Withdrawn: " << amount << " from Current Account. New Balance: " << balance << endl;
-            } else {
-                cout << "Insufficient funds in Current Account!\n";
-            }
-        }
-    };
+    }
+};
 
 class FixedTermAccount : public DepositableAccount {
 private:
@@ -75,7 +74,7 @@ public:
         balance = 0; 
     }
 
-    void deposit(double amount) {
+    void deposit(double amount) override {
         balance += amount;
         cout << "Deposited: " << amount << " in Fixed Term Account. New Balance: " << balance << endl;
     }

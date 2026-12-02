@@ -1,11 +1,15 @@
 #include <iostream>
-#include<vector>
+#include <vector>
+#include <stdexcept>
+
 using namespace std;
 
+// Account interface
 class Account {
 public:
     virtual void deposit(double amount) = 0;
     virtual void withdraw(double amount) = 0;
+    virtual ~Account() {}   // Virtual destructor for safe polymorphic deletion.
 };
 
 class SavingAccount : public Account {
@@ -17,12 +21,12 @@ public:
         balance = 0; 
     }
 
-    void deposit(double amount) {
+    void deposit(double amount) override {
         balance += amount;
         cout << "Deposited: " << amount << " in Savings Account. New Balance: " << balance << endl;
     }
 
-    void withdraw(double amount) {
+    void withdraw(double amount) override {
         if (balance >= amount) {
             balance -= amount;
             cout << "Withdrawn: " << amount << " from Savings Account. New Balance: " << balance << endl;
@@ -41,12 +45,12 @@ public:
         balance = 0; 
     }
 
-    void deposit(double amount) {
+    void deposit(double amount) override {
         balance += amount;
         cout << "Deposited: " << amount << " in Current Account. New Balance: " << balance << endl;
     }
 
-    void withdraw(double amount) {
+    void withdraw(double amount) override {
         if (balance >= amount) {
             balance -= amount;
             cout << "Withdrawn: " << amount << " from Current Account. New Balance: " << balance << endl;
@@ -65,12 +69,12 @@ public:
         balance = 0; 
     }
 
-    void deposit(double amount) {
+    void deposit(double amount) override {
         balance += amount;
         cout << "Deposited: " << amount << " in Fixed Term Account. New Balance: " << balance << endl;
     }
 
-    void withdraw(double amount) {
+    void withdraw(double /*amount*/) override {
         throw logic_error("Withdrawal not allowed in Fixed Term Account!");
     }
 };
@@ -104,8 +108,14 @@ int main() {
     accounts.push_back(new CurrentAccount());
     accounts.push_back(new FixedTermAccount());
 
-    BankClient* client = new BankClient(accounts);
-    client->processTransactions(); //  Throws exception when withdrawing from FixedTermAccount
+    // Stack object: destroyed automatically, no delete needed.
+    BankClient client(accounts);
+    client.processTransactions(); // Throws exception when withdrawing from FixedTermAccount
+
+    // Cleanup: every account created with new must be deleted.
+    for (Account* acc : accounts) {
+        delete acc;
+    }
 
     return 0;
 }
